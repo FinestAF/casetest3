@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Normal Play</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="shell" id="app"><main class="main">
+<section class="hero"><span class="kicker">Normal Play</span><h2>The scheduled season.</h2>
+<p>A simpler, faster Online Soccer Manager style mode: 30 day seasons, 2 day reschedule window, fixtures, scouting, standings, promotion and relegation.</p></section>
+<div class="grid">
+ <div class="panel"><h2>Calendar</h2><div class="calendar" id="cal"></div></div>
+ <div class="panel"><h2>Upcoming Fixture Prep</h2><p>Select 3 players and tactics before each fixture. Scout previous matches, cards used, and recent form.</p><button class="btn gold">Mock Prepare Fixture</button><button class="btn ghost">Request Reschedule</button><hr><h3>Season Rule</h3><p>30 active days, days 31 to 32 for reschedules, day 33 starts the next season.</p></div>
+</div>
+<div class="panel" style="margin-top:22px"><h2>League Standings</h2><table class="tables" id="stand"></table></div>
+</main></div>
+<script src="js/app.js"></script><script>
+CL.boot("normal");
+const n=CL.ensureNormal();
+document.getElementById("cal").innerHTML = Array.from({length:30},(_,i)=>{
+ const day=i+1; const f=n.fixtures.find(x=>x.day===day);
+ return `<div class="day"><b>Day ${day}</b>${f?`<div class="fixture ${f.status}">${f.flag} vs ${f.opponent}<br>${f.score||f.status}</div>`:""}</div>`;
+}).join("");
+const teams=[...n.teams].sort((a,b)=>(b.pts-a.pts)||((b.gf-b.ga)-(a.gf-a.ga)));
+document.getElementById("stand").innerHTML = `<tr><th>#</th><th>Flag</th><th>Nickname</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th>Form</th></tr>`+
+teams.map((t,i)=>`<tr><td>${i+1}</td><td>${t.flag}</td><td>${t.nick}${t.me?" (You)":""}</td><td>${t.w+t.d+t.l}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf-t.ga}</td><td><b>${t.pts}</b></td><td>${t.form||"-"}</td></tr>`).join("");
+</script></body></html>

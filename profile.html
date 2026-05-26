@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player Search</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="shell" id="app"><main class="main">
+<section class="hero"><span class="kicker">Player Search</span><h2>Scout everyone.</h2><p>Search nicknames to view stats, inventory showcase, current league, and previous match patterns.</p></section>
+<div class="panel"><input class="input" id="q" placeholder="Search nickname" oninput="render()"></div>
+<div class="grid" id="results"></div>
+</main></div><script src="js/app.js"></script><script>
+CL.boot("profile");
+function render(){
+ const q=(document.getElementById("q").value||"").toLowerCase();
+ const me=CL.state();
+ const rows=[{nick:me.username,flag:me.flag,league:"Standard League 2",w:me.quick.w,d:me.quick.d,l:me.quick.l,inv:`${me.inventory.length} inventory items`},...CL.fakeProfiles()].filter(p=>p.nick.toLowerCase().includes(q));
+ document.getElementById("results").innerHTML=rows.map(p=>`<div class="panel"><h2>${p.flag} ${p.nick}</h2><p>${p.league}</p><div class="statrow"><div class="metric"><b>${p.w}</b><span>Wins</span></div><div class="metric"><b>${p.d}</b><span>Draws</span></div><div class="metric"><b>${p.l}</b><span>Losses</span></div></div><p>${p.inv}</p><button class="btn ghost">View Match History</button></div>`).join("");
+}
+render();
+</script></body></html>

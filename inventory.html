@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventory</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="shell" id="app"><main class="main">
+<section class="hero"><span class="kicker">Inventory</span><h2>Your card room.</h2>
+<p>Manage tradeable cards, starter cards, loans, injuries, suspensions, and recovery cards.</p>
+<div class="hero-actions"><button class="btn ghost" onclick="CL.claimLoans();setTimeout(()=>location.reload(),500)">Claim Finished Loans</button><a class="btn gold" href="open.html">Open More</a></div>
+</section>
+<div class="panel" style="margin-top:22px">
+<select class="input select" id="filter" onchange="render()">
+ <option value="all">All items</option><option value="available">Available for match</option><option value="tradeable">Tradeable</option><option value="untradeable">Untradeable</option><option value="loaned">On loan</option><option value="injured">Injured or suspended</option>
+</select>
+</div>
+<div class="cardgrid" id="cards" style="margin-top:22px"></div>
+</main></div>
+<script src="js/app.js"></script>
+<script>
+CL.boot("inventory");
+function actions(c){
+ if(c.type==="recovery") return "";
+ let sell = c.tradeable!==false ? `<button class="smallbtn" onclick="let p=prompt('List price in LLD', '${CL.playerValue(c)}'); if(p) CL.listPlayer('${c.id}',p)">List</button>` : "";
+ let loan = c.tradeable!==false && !(c.loanUntil>Date.now()) ? `<button class="smallbtn" onclick="CL.loanPlayer('${c.id}')">Loan 12h</button>` : "";
+ let recovers = "";
+ if(c.status==="injured" || c.status==="suspended"){
+   const s=CL.state(); const item=s.inventory.find(x=>x.type==='recovery');
+   if(item) recovers = `<button class="smallbtn" onclick="CL.useRecovery('${c.id}','${item.id}')">Use Recovery</button>`;
+ }
+ return `<div class="card-actions">${sell}${loan}${recovers}</div>`;
+}
+function render(){
+ const s=CL.state();
+ const f=document.getElementById("filter").value;
+ let items=[...s.inventory];
+ if(f==="available") items=items.filter(CL.availableForMatch);
+ if(f==="tradeable") items=items.filter(x=>x.tradeable!==false);
+ if(f==="untradeable") items=items.filter(x=>x.tradeable===false);
+ if(f==="loaned") items=items.filter(x=>x.loanUntil>Date.now());
+ if(f==="injured") items=items.filter(x=>x.status==="injured"||x.status==="suspended");
+ items.sort((a,b)=>(b.acquiredAt||0)-(a.acquiredAt||0));
+ document.getElementById("cards").innerHTML = items.length ? items.map(c=>CL.renderPlayerCard(c,actions(c))).join("") : `<div class="panel"><h2>No items here yet.</h2><p>Open packs to build your squad.</p></div>`;
+}
+render();
+</script></body></html>

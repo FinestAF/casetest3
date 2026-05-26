@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketplace</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="shell" id="app"><main class="main">
+<section class="hero"><span class="kicker">Marketplace</span><h2>Trade the meta.</h2><p>20% of every purchase value goes to admin. Tradeable cards can be listed from inventory.</p></section>
+<div class="grid">
+ <div class="panel"><h2>Your Listings</h2><div id="mine"></div></div>
+ <div class="panel"><h2>Market Feed</h2><div id="market"></div></div>
+</div>
+</main></div><script src="js/app.js"></script><script>
+CL.boot("marketplace");
+function seeded(){
+ return [
+  {id:"seed1",seller:"Ayo 91",price:420,card:{id:"x1",type:"player",name:"M. Kudus",country:"Ghana",position:"AM",rarity:"silver",attack:82,defence:60,experience:72,flair:88,confidence:74,tradeable:true,career:{matches:12,goals:7,assists:3,tackles:9}}},
+  {id:"seed2",seller:"Kairo FC",price:2200,card:{id:"x2",type:"player",name:"B. Saka",country:"England",position:"RW",rarity:"gold",attack:89,defence:61,experience:82,flair:91,confidence:108,tradeable:true,career:{matches:18,goals:13,assists:7,tackles:8}}}
+ ];
+}
+function buyListing(listing){
+ const s=CL.state(); if(s.lld<listing.price){CL.toast("Not enough LLD.");return;}
+ s.lld-=listing.price; listing.card.id="owned_"+Date.now(); s.inventory.push(listing.card);
+ s.listings=s.listings.filter(x=>x.id!==listing.id);
+ s.activity.unshift(`Bought ${listing.card.name} for ${listing.price} LLD. Admin tax: ${Math.round(listing.price*.2)} LLD.`);
+ CL.save(s); location.reload();
+}
+function render(){
+ const s=CL.state();
+ document.getElementById("mine").innerHTML=s.listings.length?s.listings.map(l=>`<div class="panel">${CL.renderPlayerCard(l.card)}<p>Price: ${l.price} LLD</p></div>`).join(""):"<p>No active listings. List tradeable players from inventory.</p>";
+ const all=[...s.listings,...seeded()];
+ document.getElementById("market").innerHTML=all.map(l=>`<div class="panel">${CL.renderPlayerCard(l.card)}<p>Seller: ${l.seller} · Price: <b>${l.price} LLD</b> · Admin tax ${Math.round(l.price*.2)} LLD</p><button class="btn gold" onclick='buyListing(${JSON.stringify(l).replaceAll("'","&apos;")})'>Buy</button></div>`).join("");
+}
+render();
+</script></body></html>

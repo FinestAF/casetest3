@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick Play</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="shell" id="app"><main class="main">
+<section class="hero"><span class="kicker">Quick Play League</span><h2>50 LLD entry. Beat the bot.</h2>
+<p>Demo mode uses a competitive bot so the game flow always finishes: select 3 players, choose tactics, watch the 2D match, then collect rewards and stat updates.</p></section>
+<div class="grid" id="setup">
+ <div class="panel"><h2>1. Select 3 Players</h2><div id="selectPlayers"></div></div>
+ <div class="panel"><h2>2. Choose Tactic</h2><select class="input select" id="tactic"></select><p id="tacticDesc"></p><button class="btn gold" onclick="prepareMatch()">Find Match</button></div>
+</div>
+<div id="prematch"></div>
+<div id="matchArea" style="display:none" class="pitch-wrap">
+ <div class="pitch" id="pitch">
+   <div class="scoreboard"><span id="minute">0'</span><span class="scorebig" id="score">0 - 0</span><span>BOT</span></div>
+   <div class="goal left"></div><div class="goal right"></div><div class="ball" id="ball" style="left:50%;top:50%"></div>
+ </div>
+ <div class="panel"><h2>Live Commentary</h2><div class="momentum"><div id="mom"></div></div><div class="log" id="log"></div></div>
+</div>
+<div id="post"></div>
+</main></div>
+<script src="js/app.js"></script>
+<script>
+CL.boot("quickplay");
+let chosen=[], bot=[], result=null;
+const tactic=document.getElementById("tactic");
+tactic.innerHTML=CL.tacticOptions(CL.state().settings.defaultTactic);
+function updateDesc(){document.getElementById("tacticDesc").textContent=CL.TACTICS[tactic.value].desc;}
+tactic.onchange=updateDesc; updateDesc();
+function renderSelect(){
+ const s=CL.state(); const av=s.inventory.filter(CL.availableForMatch);
+ document.getElementById("selectPlayers").innerHTML = av.length ? av.map(c=>`
+   <label class="player-card ${c.rarity}" style="display:block;min-height:auto;margin-bottom:10px">
+     <input type="checkbox" value="${c.id}" onchange="togglePlayer(this)" style="transform:scale(1.2);margin-right:8px">
+     <b>${c.name}</b> · ${c.country} · ATK ${c.attack} DEF ${c.defence} FLR ${c.flair} CONF ${c.confidence}
+   </label>`).join("") : `<p>You need at least 3 available players. Open packs first.</p>`;
+}
+function togglePlayer(el){
+ if(el.checked && chosen.length>=3){el.checked=false;CL.toast("Pick exactly 3 players.");return;}
+ if(el.checked) chosen.push(el.value); else chosen=chosen.filter(x=>x!==el.value);
+}
+renderSelect();
+function prepareMatch(){
+ const s=CL.state();
+ if(s.lld<50){CL.toast("You need 50 LLD to enter Quick Play.");return;}
+ if(chosen.length!==3){CL.toast("Select exactly 3 players.");return;}
+ const home=chosen.map(id=>s.inventory.find(c=>c.id===id));
+ bot=CL.generateBot(CL.teamStats(home).attack);
+ const hs=CL.teamStats(home), bs=CL.teamStats(bot);
+ document.getElementById("setup").style.display="none";
+ document.getElementById("prematch").innerHTML=`
+ <div class="panel"><h2>Opponent Found: Competitive AI</h2><p>Both teams can see cards and team stats. Tactics stay hidden.</p>
+ <div class="grid"><div><h3>Your 3</h3><div class="cardgrid">${home.map(c=>CL.renderPlayerCard(c)).join("")}</div></div>
+ <div><h3>Bot 3</h3><div class="cardgrid">${bot.map(c=>CL.renderPlayerCard(c)).join("")}</div></div></div>
+ <div class="statrow"><div class="metric"><b>${hs.attack}</b><span>Your Attack</span></div><div class="metric"><b>${bs.attack}</b><span>Bot Attack</span></div><div class="metric"><b>${hs.defence}</b><span>Your Defence</span></div><div class="metric"><b>${bs.defence}</b><span>Bot Defence</span></div></div>
+ <button class="btn gold" onclick="startMatch()">Ready Now</button><span class="chip">Auto start in <strong id="count">30</strong>s</span></div>`;
+ let n=30; const timer=setInterval(()=>{n--; const el=document.getElementById("count"); if(el)el.textContent=n; if(n<=0){clearInterval(timer); startMatch();}},1000);
+ window.readyTimer=timer;
+}
+function addPiece(cls, text, x, y){
+ const p=document.createElement("div"); p.className="piece "+cls; p.textContent=text; p.style.left=x+"%"; p.style.top=y+"%"; document.getElementById("pitch").appendChild(p); return p;
+}
+function startMatch(){
+ if(window.matchStarted)return; window.matchStarted=true; if(window.readyTimer)clearInterval(window.readyTimer);
+ const s=CL.state(); const home=chosen.map(id=>s.inventory.find(c=>c.id===id));
+ s.lld-=50; CL.save(s);
+ document.getElementById("prematch").innerHTML="";
+ document.getElementById("matchArea").style.display="grid";
+ const pieces=[];
+ pieces.push(addPiece("home","1",20,25)); pieces.push(addPiece("home","2",22,50)); pieces.push(addPiece("home","3",20,73));
+ pieces.push(addPiece("away","1",74,25)); pieces.push(addPiece("away","2",72,50)); pieces.push(addPiece("away","3",74,73));
+ addPiece("keeper","GK",6,48); addPiece("keeper","GK",91,48);
+ result=CL.simulateMatch(home,bot,tactic.value);
+ const events=[...result.events]; let idx=0;
+ const log=document.getElementById("log"), ball=document.getElementById("ball");
+ function tick(){
+   if(idx>=events.length){ finish(home); return; }
+   const ev=events[idx++]; document.getElementById("minute").textContent=ev.m+"'";
+   const homeAttack=ev.side==="home";
+   ball.style.left=(homeAttack?rand(52,88):rand(8,45))+"%"; ball.style.top=rand(18,78)+"%"; ball.style.transform="scale(1.25)";
+   pieces.forEach((p,i)=>{ p.style.left=rand(homeAttack?18:40, homeAttack?60:82)+"%"; p.style.top=rand(18,78)+"%";});
+   if(ev.type==="goal"){document.getElementById("score").textContent = `${events.slice(0,idx).filter(e=>e.type==='goal'&&e.side==='home').length} - ${events.slice(0,idx).filter(e=>e.type==='goal'&&e.side==='away').length}`;}
+   document.getElementById("mom").style.width = (homeAttack?rand(52,84):rand(22,48))+"%";
+   log.insertAdjacentHTML("afterbegin", `<div class="event ${ev.type==='goal'?'goaltext':''}"><b>${ev.type.toUpperCase()}</b> ${ev.text}</div>`);
+   setTimeout(tick, ev.type==="goal"?1200:720);
+ }
+ tick();
+}
+function finish(home){
+ const reward=CL.applyMatchResult(home,result);
+ document.getElementById("post").innerHTML=`
+ <div class="panel" style="margin-top:22px"><span class="kicker">Full Time</span><h2>You ${result.homeGoals} - ${result.awayGoals} Bot</h2>
+ <div class="statrow"><div class="metric"><b>${reward}</b><span>LLD Earned</span></div><div class="metric"><b>${result.winner==="home"?3:result.winner==="draw"?1:0}</b><span>Points</span></div><div class="metric"><b>${result.botTacticId}</b><span>Bot Tactic</span></div></div>
+ <h3>Updated Cards</h3><div class="cardgrid">${home.map(c=>CL.renderPlayerCard(CL.state().inventory.find(x=>x.id===c.id))).join("")}</div>
+ <div class="hero-actions" style="margin-top:18px"><a class="btn gold" href="quickplay.html">Play Again</a><a class="btn ghost" href="inventory.html">View Inventory</a></div></div>`;
+}
+</script></body></html>

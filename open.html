@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Packs</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="shell" id="app"><main class="main">
+<section class="hero"><span class="kicker">Case Opening</span><h2>Reveal the squad.</h2>
+<p>Starter packs create untradeable cards. Purchased packs create tradeable cards for marketplace play.</p></section>
+<div class="grid">
+ <div class="panel"><h2>Standard Pack</h2><p id="stdText"></p><button class="btn gold" onclick="startOpen('standard')">Open Standard</button></div>
+ <div class="panel"><h2>Rare Pack</h2><p id="rareText"></p><button class="btn blue" onclick="startOpen('rare')">Open Rare</button></div>
+</div>
+<div class="reveal-stage" id="stage"><div class="pack"><strong>CASE<br>LEAGUE</strong><span>Ready to open</span></div></div>
+<div class="cardgrid" id="results" style="margin-top:22px"></div>
+</main></div>
+<script src="js/app.js"></script>
+<script>
+CL.boot("open");
+function refreshText(){
+ const s=CL.state();
+ document.getElementById("stdText").textContent = `${s.standardStarter} starter and ${s.standardPacks} paid Standard packs available.`;
+ document.getElementById("rareText").textContent = `${s.rarePacks} Rare packs available.`;
+}
+refreshText();
+function startOpen(kind){
+ const s=CL.state();
+ let starter=false;
+ if(kind==="standard"){
+   if(s.standardStarter>0){s.standardStarter--; starter=true;}
+   else if(s.standardPacks>0){s.standardPacks--;}
+   else {CL.toast("No Standard packs. Visit Store.");return;}
+ }else{
+   if(s.rarePacks>0){s.rarePacks--;} else {CL.toast("No Rare packs. Visit Store.");return;}
+ }
+ CL.save(s);
+ const stage=document.getElementById("stage");
+ const results=document.getElementById("results");
+ results.innerHTML="";
+ stage.innerHTML='<div class="pack"><strong>OPENING</strong><span>Stadium lights charging...</span></div>';
+ setTimeout(()=>{
+   const cards=CL.openPack(kind, starter);
+   const ns=CL.state();
+   ns.inventory.push(...cards);
+   ns.activity.unshift(`${kind==="standard"?"Standard":"Rare"} pack opened: ${cards.map(c=>c.name).join(", ")}`);
+   CL.save(ns);
+   stage.innerHTML='<div class="pack"><strong>REVEALED</strong><span>Saved to inventory</span></div>';
+   let delay=0;
+   cards.forEach(c=>{
+    setTimeout(()=>{results.insertAdjacentHTML("beforeend", CL.renderPlayerCard(c));}, delay);
+    delay+=180;
+   });
+   refreshText();
+   setTimeout(()=>CL.toast("6 items saved to inventory."),500);
+ },900);
+}
+</script></body></html>

@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case League Hub</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div class="shell" id="app">
+<main class="main">
+<section class="hero">
+  <span class="kicker">Launch demo · GitHub Pages safe</span>
+  <h2>Open. Build. Win. Trade.</h2>
+  <p>Case League turns the World Cup hype into a fast football card economy. Start with free untradeable packs, enter Quick Play for 50 LLD, beat a competitive AI, and watch your players gain stats and confidence.</p>
+  <div class="hero-actions">
+    <a class="btn gold" href="open.html">Open Packs</a>
+    <a class="btn blue" href="quickplay.html">Play Quick Match</a>
+    <a class="btn ghost" href="normal.html">View Normal League</a>
+  </div>
+</section>
+<section class="grid">
+  <div class="panel"><h3>Case Market Loop</h3><p>Standard and Rare packs have GBP and LLD buttons. Starter pack cards are untradeable to stop farming.</p></div>
+  <div class="panel"><h3>3v3 Match Engine</h3><p>Pick 3 cards, choose tactics, then watch circles vs squares perform a dramatic 2D match with real simulated events.</p></div>
+  <div class="panel"><h3>Confidence Stat</h3><p>Every player starts at 50 confidence. Wins increase risk taking and flair. Losses can create slumps.</p></div>
+  <div class="panel"><h3>Normal Play</h3><p>A 30 day scheduled league experience with calendar fixtures, standings, scouting, and reschedule windows.</p></div>
+</section>
+<section class="panel" style="margin-top:22px">
+<h2>Live Club Room</h2>
+<div id="activity" class="grid slim"></div>
+</section>
+</main></div>
+<script src="js/app.js"></script>
+<script>
+CL.boot("hub");
+const s=CL.state();
+const feed = s.activity.length?s.activity:["Welcome to Case League.","Open your 3 starter packs first.","Quick Play currently matches against a bot for a complete demo flow.","Use Marketplace to test selling tradeable cards."];
+document.getElementById("activity").innerHTML=feed.slice(0,8).map(x=>`<div class="metric"><b>⚡</b><span>${x}</span></div>`).join("");
+</script></body></html>
